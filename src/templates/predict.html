@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CardioScan | Heart Disease Predictor</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@300;400;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --primary: #ff4d6d;
+            --secondary: #c9184a;
+            --accent: #ff8fa3;
+            --bg-dark: #0f172a;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: radial-gradient(circle at top left, #1a1a2e, #16213e, #0f172a);
+            color: #e2e8f0;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: -10%;
+            left: -10%;
+            width: 40%;
+            height: 40%;
+            background: radial-gradient(circle, var(--secondary), transparent 70%);
+            opacity: 0.2;
+            filter: blur(80px);
+            z-index: -1;
+            animation: float 10s infinite alternate;
+        }
+
+        body::after {
+            content: '';
+            position: absolute;
+            bottom: -10%;
+            right: -10%;
+            width: 40%;
+            height: 40%;
+            background: radial-gradient(circle, var(--primary), transparent 70%);
+            opacity: 0.2;
+            filter: blur(80px);
+            z-index: -1;
+            animation: float 10s infinite alternate-reverse;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+            width: 90%;
+            max-width: 500px;
+            position: relative;
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.6rem;
+            text-align: center;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 2px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #64748b;
+            font-size: 0.85rem;
+            margin-bottom: 2rem;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .input-group {
+            position: relative;
+        }
+
+        .input-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.4rem;
+            font-size: 0.75rem;
+            color: #94a3b8;
+            font-weight: 500;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        input[type="number"],
+        select {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--glass-border);
+            color: #fff;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-family: 'Roboto', sans-serif;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            box-sizing: border-box;
+        }
+
+        select {
+            appearance: none;
+            cursor: pointer;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(255, 77, 109, 0.2);
+            background: rgba(0, 0, 0, 0.4);
+        }
+
+        button.submit-btn {
+            grid-column: 1 / -1;
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        button.submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(255, 77, 109, 0.3);
+        }
+
+        button.submit-btn:active {
+            transform: translateY(0);
+        }
+
+        .result-container {
+            margin-top: 20px;
+            text-align: center;
+            transition: all 0.5s ease;
+            opacity: 0;
+            transform: translateY(20px);
+            display: none;
+        }
+
+        .result-container.active {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .result-badge {
+            display: inline-block;
+            padding: 10px 24px;
+            border-radius: 50px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .result-badge.disease {
+            background: rgba(255, 77, 109, 0.15);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            box-shadow: 0 0 20px rgba(255, 77, 109, 0.2);
+        }
+
+        .result-badge.healthy {
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid #00ff88;
+            color: #00ff88;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.2);
+        }
+
+        .probability-bar {
+            margin-top: 1.2rem;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            height: 12px;
+            overflow: hidden;
+            border: 1px solid var(--glass-border);
+        }
+
+        .probability-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.8s ease;
+            background: linear-gradient(90deg, #00ff88, #ffbe0b, var(--primary));
+        }
+
+        .probability-text {
+            margin-top: 0.5rem;
+            font-size: 0.8rem;
+            color: #94a3b8;
+        }
+
+        .spinner {
+            display: none;
+            width: 22px;
+            height: 22px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes float {
+            0% {
+                transform: translate(0, 0);
+            }
+
+            100% {
+                transform: translate(20px, 20px);
+            }
+        }
+    </style>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+</head>
+
+<body>
+
+    <div class="container">
+        <div class="glass-card">
+            <h1>CARDIOSCAN</h1>
+            <p class="subtitle">Heart Disease Risk Predictor</p>
+
+            <form id="predictionForm">
+                <div class="form-grid">
+
+                    <div class="input-group">
+                        <label for="age">Age</label>
+                        <input type="number" id="age" name="age" placeholder="55" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="sex">Sex</label>
+                        <select id="sex" name="sex" required>
+                            <option value="" disabled selected>Select</option>
+                            <option value="1">Male</option>
+                            <option value="0">Female</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="cp">Chest Pain Type</label>
+                        <select id="cp" name="cp" required>
+                            <option value="" disabled selected>Select</option>
+                            <option value="0">Typical Angina</option>
+                            <option value="1">Atypical Angina</option>
+                            <option value="2">Non-anginal Pain</option>
+                            <option value="3">Asymptomatic</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="trestbps">Resting BP (mmHg)</label>
+                        <input type="number" id="trestbps" name="trestbps" placeholder="130" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="chol">Cholesterol (mg/dl)</label>
+                        <input type="number" id="chol" name="chol" placeholder="250" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="fbs">Fasting Blood Sugar &gt;120</label>
+                        <select id="fbs" name="fbs" required>
+                            <option value="" disabled selected>Select</option>
+                            <option value="1">Yes</option>
+                            <option value="0">No</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="restecg">Resting ECG</label>
+                        <select id="restecg" name="restecg" required>
+                            <option value="" disabled selected>Select</option>
+                            <option value="0">Normal</option>
+                            <option value="1">ST-T Abnormality</option>
+                            <option value="2">LV Hypertrophy</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="thalach">Max Heart Rate</label>
+                        <input type="number" id="thalach" name="thalach" placeholder="150" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="exang">Exercise Angina</label>
+                        <select id="exang" name="exang" required>
+                            <option value="" disabled selected>Select</option>
+                            <option value="1">Yes</option>
+                            <option value="0">No</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="oldpeak">ST Depression</label>
+                        <input type="number" id="oldpeak" name="oldpeak" step="0.1" placeholder="1.0" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="slope">ST Slope</label>
+                        <select id="slope" name="slope" required>
+                            <option value="" disabled selected>Select</option>
+                            <option value="0">Upsloping</option>
+                            <option value="1">Flat</option>
+                            <option value="2">Downsloping</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="ca"># Major Vessels (0-3)</label>
+                        <input type="number" id="ca" name="ca" min="0" max="3" placeholder="0" required>
+                    </div>
+
+                    <div class="input-group full-width">
+                        <label for="thal">Thalassemia</label>
+                        <select id="thal" name="thal" required>
+                            <option value="" disabled selected>Select</option>
+                            <option value="3">Normal</option>
+                            <option value="6">Fixed Defect</option>
+                            <option value="7">Reversible Defect</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="submit-btn">
+                        <span id="btnText">SCAN</span>
+                        <div class="spinner" id="btnSpinner"></div>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div id="resultArea" class="glass-card result-container">
+            <div class="result-badge" id="resultBadge"></div>
+            <div class="probability-bar">
+                <div class="probability-fill" id="probFill" style="width: 0%"></div>
+            </div>
+            <p class="probability-text">Risk Score: <span id="probText">--</span></p>
+
+            <div class="flower-card" style="margin-top: 1.2rem;">
+                <img src="" id="resultImage" class="flower-image" alt="Prediction Result"
+                    data-healthy="{{ url_for('static', filename='healthy.jpeg') }}"
+                    data-disease="{{ url_for('static', filename='disease.jpeg') }}" />
+            </div>
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            $('#predictionForm').on('submit', function (event) {
+                event.preventDefault();
+
+                var $btn = $('.submit-btn');
+                var $text = $('#btnText');
+                var $spinner = $('#btnSpinner');
+
+                $text.hide();
+                $spinner.show();
+                $btn.css('opacity', '0.7');
+
+                var formData = {};
+                var fields = [
+                    'age', 'sex', 'cp', 'trestbps', 'chol', 'fbs',
+                    'restecg', 'thalach', 'exang', 'oldpeak', 'slope', 'ca', 'thal'
+                ];
+                fields.forEach(function (f) {
+                    formData[f] = $('#' + f).val();
+                });
+
+                $.ajax({
+                    type: 'POST',
+                    url: '/predict',
+                    data: formData,
+                    dataType: 'json',
+                    encode: true
+                }).done(function (data) {
+                    if (data.error) {
+                        alert('Error: ' + data.error);
+                    } else {
+                        var badge = $('#resultBadge');
+                        badge.text(data.predicted_class.toUpperCase());
+                        badge.removeClass('disease healthy');
+
+                        if (data.predicted_class === 'Disease Present') {
+                            badge.addClass('disease');
+                        } else {
+                            badge.addClass('healthy');
+                        }
+
+                        var pct = Math.round(data.probability * 100);
+                        $('#probFill').css('width', pct + '%');
+                        $('#probText').text(pct + '%');
+                        // Update image
+                        var img = $('#resultImage');
+                        if (data.predicted_class === 'Disease Present') {
+                            img.attr('src', img.data('disease'));
+                        } else {
+                            img.attr('src', img.data('healthy'));
+                        }
+
+                        $('#resultArea').addClass('active');
+                    }
+
+                    $text.show();
+                    $spinner.hide();
+                    $btn.css('opacity', '1');
+
+                }).fail(function () {
+                    alert('SYSTEM ERROR: Connection lost.');
+                    $text.show();
+                    $spinner.hide();
+                    $btn.css('opacity', '1');
+                });
+            });
+        });
+    </script>
+</body>
+
+</html>
